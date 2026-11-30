@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 470" font-family="Segoe UI, Roboto, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5568"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#2d3748;stroke-width:1.5;rx:10}
+      .ext{fill:#f7fafc;stroke:#a0aec0;stroke-dasharray:5 4}
+      .mq{fill:#fff4e6;stroke:#dd6b20}
+      .db{fill:#e6fffa;stroke:#319795}
+      .ml{fill:#faf5ff;stroke:#805ad5}
+      .gw{fill:#ebf8ff;stroke:#3182ce}
+      .t{font-weight:600;fill:#1a202c}
+      .s{fill:#4a5568;font-size:11.5px}
+      .l{stroke:#4a5568;stroke-width:1.5;fill:none;marker-end:url(#a)}
+      .d{stroke-dasharray:6 4}
+      .lab{fill:#2d3748;font-size:11px;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect width="980" height="470" fill="#fff"/>
+
+  <rect class="box ext" x="20" y="40" width="150" height="56"/><text class="t" x="95" y="64" text-anchor="middle">OpenAQ v3 API</text><text class="s" x="95" y="82" text-anchor="middle">PM2.5 (API key)</text>
+  <rect class="box ext" x="20" y="120" width="150" height="56"/><text class="t" x="95" y="144" text-anchor="middle">Open-Meteo</text><text class="s" x="95" y="162" text-anchor="middle">weather (no key)</text>
+
+  <rect class="box" x="220" y="30" width="170" height="64"/><text class="t" x="305" y="56" text-anchor="middle">sensor-south</text><text class="s" x="305" y="74" text-anchor="middle">Carbondale, St. Louis</text>
+  <rect class="box" x="220" y="120" width="170" height="64"/><text class="t" x="305" y="146" text-anchor="middle">sensor-north</text><text class="s" x="305" y="164" text-anchor="middle">Chicago · Adapter pattern</text>
+
+  <rect class="box mq" x="440" y="30" width="200" height="154"/><text class="t" x="540" y="56" text-anchor="middle">RabbitMQ</text>
+  <text class="s" x="540" y="76" text-anchor="middle">topic exchange aq.events</text>
+  <text class="s" x="455" y="104">reading.raw.&lt;city&gt;</text>
+  <text class="s" x="455" y="126">reading.processed.&lt;city&gt;</text>
+  <text class="s" x="455" y="148">prediction.&lt;city&gt;</text>
+  <text class="s" x="455" y="170">queues: ingestion.raw, ml.work</text>
+
+  <rect class="box" x="440" y="250" width="200" height="70"/><text class="t" x="540" y="276" text-anchor="middle">Ingestion service</text><text class="s" x="540" y="294" text-anchor="middle">validate · EPA AQI · store</text><text class="s" x="540" y="310" text-anchor="middle">REST /readings /averages</text>
+  <rect class="box ml" x="700" y="30" width="190" height="70"/><text class="t" x="795" y="56" text-anchor="middle">ML worker ×2</text><text class="s" x="795" y="74" text-anchor="middle">competing consumers</text><text class="s" x="795" y="90" text-anchor="middle">RandomForest (Strategy)</text>
+  <rect class="box ml" x="700" y="130" width="190" height="56"/><text class="t" x="795" y="154" text-anchor="middle">ML API</text><text class="s" x="795" y="172" text-anchor="middle">/predict /forecast /model</text>
+
+  <rect class="box db" x="440" y="380" width="200" height="56"/><text class="t" x="540" y="404" text-anchor="middle">MongoDB</text><text class="s" x="540" y="422" text-anchor="middle">readings · predictions</text>
+
+  <rect class="box gw" x="700" y="250" width="190" height="84"/><text class="t" x="795" y="276" text-anchor="middle">API Gateway</text><text class="s" x="795" y="294" text-anchor="middle">JWT auth · WebSocket push</text><text class="s" x="795" y="310" text-anchor="middle">Circuit Breaker + Bulkhead</text><text class="s" x="795" y="326" text-anchor="middle">per downstream</text>
+  <rect class="box" x="700" y="380" width="190" height="56"/><text class="t" x="795" y="404" text-anchor="middle">Dashboard</text><text class="s" x="795" y="422" text-anchor="middle">animated room + live AQI</text>
+
+  <path class="l" d="M170 68H220"/><path class="l" d="M170 148H220"/>
+  <path class="l" d="M170 86L220 136"/><path class="l" d="M170 130L220 82"/>
+  <path class="l" d="M390 62H440"/><path class="l" d="M390 152H440"/>
+  <path class="l" d="M520 184V250"/><text class="lab" x="446" y="222">consume raw</text>
+  <path class="l" d="M560 250V184"/><text class="lab" x="566" y="222">publish processed</text>
+  <path class="l" d="M640 90H700"/>
+  <path class="l" d="M700 60H640"/>
+  <path class="l d" d="M780 100 Q700 210 640 270"/><text class="lab" x="704" y="214">REST /readings</text>
+  <path class="l" d="M540 320V380"/>
+  <path class="l" d="M890 64H950V452H540V436"/><path class="l" d="M890 158H950" style="marker-end:none"/><text class="lab" x="700" y="449">worker saves, ML API reads forecasts</text>
+  <path class="l" d="M640 170Q690 220 745 250"/><text class="lab" x="648" y="244">events → WS</text>
+  <path class="l d" d="M845 250V186"/><text class="lab" x="850" y="222">REST</text>
+  <path class="l d" d="M700 300H640"/>
+  <path class="l" d="M795 334V380"/><text class="lab" x="802" y="362">REST + WebSocket</text>
+  <text x="20" y="466" class="s">solid = messages / data   dashed = synchronous REST</text>
+</svg>

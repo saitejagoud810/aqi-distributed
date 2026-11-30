@@ -1,0 +1,91 @@
+name: aqi-distributed
+
+x-common-env: &common-env
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports: ["5672:5672", "15672:15672"]   # management UI: http://localhost:15672 (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+
+  # Two sensor nodes = distributed sensors, each owns some cities
+  sensor-south:
+    build: { context: ., dockerfile: sensor_service/Dockerfile }
+    environment:
+      <<: *common-env
+      SENSOR_MODE: ${SENSOR_MODE:-live}
+      SENSOR_CITIES: carbondale,st_louis
+      OPENAQ_API_KEY: ${OPENAQ_API_KEY:-}
+      SIM_TICK_SECONDS: ${SIM_TICK_SECONDS:-4}
+    depends_on: { rabbitmq: { condition: service_healthy } }
+
+  sensor-north:
+    build: { context: ., dockerfile: sensor_service/Dockerfile }
+    environment:
+      <<: *common-env
+      SENSOR_MODE: ${SENSOR_MODE:-live}
+      SENSOR_CITIES: chicago
+      OPENAQ_API_KEY: ${OPENAQ_API_KEY:-}
+      SIM_TICK_SECONDS: ${SIM_TICK_SECONDS:-4}
+    depends_on: { rabbitmq: { condition: service_healthy } }
+
+  ingestion:
+    build: { context: ., dockerfile: ingestion_service/Dockerfile }
+    environment:
+      <<: *common-env
+      MONGO_URL: mongodb://mongo:27017
+    ports: ["8001:8001"]
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      mongo: { condition: service_started }
+
+  ml-api:
+    build: { context: ., dockerfile: ml_service/Dockerfile }
+    environment:
+      <<: *common-env
+      MONGO_URL: mongodb://mongo:27017
+      MODEL_STRATEGY: ${MODEL_STRATEGY:-random_forest}
+    ports: ["8002:8002"]
+    depends_on: [mongo]
+
+  # Competing consumers: both replicas read from the same 'ml.work' queue
+  ml-worker:
+    build: { context: ., dockerfile: ml_service/Dockerfile }
+    command: ["python", "app.py", "worker"]
+    environment:
+      <<: *common-env
+      MONGO_URL: mongodb://mongo:27017
+      INGESTION_URL: http://ingestion:8001
+      MODEL_STRATEGY: ${MODEL_STRATEGY:-random_forest}
+    deploy: { replicas: 2 }
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      ingestion: { condition: service_started }
+
+  gateway:
+    build: { context: ., dockerfile: gateway/Dockerfile }
+    environment:
+      <<: *common-env
+      INGESTION_URL: http://ingestion:8001
+      ML_URL: http://ml-api:8002
+      AUTH_ENABLED: ${AUTH_ENABLED:-1}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-in-dot-env-file}
+      DEMO_USER: ${DEMO_USER:-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-aqi-demo-2026}
+    ports: ["8000:8000"]
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      ingestion: { condition: service_started }
+      ml-api: { condition: service_started }
+
+volumes:
+  mongo-data:

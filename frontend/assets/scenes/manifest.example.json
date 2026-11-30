@@ -1,0 +1,7 @@
+{
+  "sunny": { "src": "sunny.jpg", "window": [18, 2, 58, 40] },
+  "rain":  { "src": "rain.jpg",  "window": [18, 2, 58, 40] },
+  "snow":  { "src": "snow.jpg",  "window": [18, 2, 58, 40] },
+  "fog":   { "src": "fog.jpg",   "window": [18, 2, 58, 40] },
+  "storm": { "src": "storm.jpg", "window": [18, 2, 58, 40] }
+}

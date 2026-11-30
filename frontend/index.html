@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cozy AQI Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-scene="sunny" data-daypart="morning">
+
+<div id="viewport">
+  <div id="stage" aria-label="Animated living room scene showing weather and air quality">
+
+    <!-- 0. optional photo background (photo mode, see assets/scenes/README.md) -->
+    <img id="photo" alt="" hidden>
+    <!-- 1. weather outside the window (canvas, below the room layer) -->
+    <canvas id="weather" width="1920" height="840" aria-hidden="true"></canvas>
+
+    <!-- 2. the room -->
+    <svg id="room" viewBox="0 0 1600 900" aria-hidden="true">
+      <defs>
+        <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--wall-top)"/>
+          <stop offset="1" style="stop-color:var(--wall-bottom)"/>
+        </linearGradient>
+        <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6b4630"/>
+          <stop offset="1" stop-color="#3e2718"/>
+        </linearGradient>
+        <linearGradient id="woodGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#9a6a45"/>
+          <stop offset="1" stop-color="#6d4529"/>
+        </linearGradient>
+        <linearGradient id="sofaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8f7b69"/>
+          <stop offset="1" stop-color="#6c5a4b"/>
+        </linearGradient>
+        <linearGradient id="curtainGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#f3e2c2" stop-opacity=".92"/>
+          <stop offset=".3" stop-color="#fff4dc" stop-opacity=".75"/>
+          <stop offset=".65" stop-color="#e8d2ad" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#fbeed3" stop-opacity=".8"/>
+        </linearGradient>
+        <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#ffd89a" stop-opacity=".85"/>
+          <stop offset=".45" stop-color="#ffb866" stop-opacity=".25"/>
+          <stop offset="1" stop-color="#ffb866" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="beamGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff3c9" stop-opacity=".35"/>
+          <stop offset="1" stop-color="#fff3c9" stop-opacity="0"/>
+        </linearGradient>
+        <pattern id="knit" width="10" height="10" patternUnits="userSpaceOnUse">
+          <path d="M0 0 L5 6 L10 0 M0 5 L5 11 L10 5" stroke="#000" stroke-opacity=".18" stroke-width="1.4" fill="none"/>
+        </pattern>
+        <pattern id="plaid" width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="16" height="16" fill="#a8322d"/>
+          <rect width="16" height="4" y="6" fill="#1f2b44" opacity=".7"/>
+          <rect width="4" height="16" x="6" fill="#1f2b44" opacity=".55"/>
+        </pattern>
+      </defs>
+
+      <!-- wall with a hole where the window glass is -->
+      <path fill="url(#wallGrad)" fill-rule="evenodd"
+            d="M0 0H1600V720H0Z M320 40H1280V460H320Z"/>
+      <rect x="0" y="560" width="1600" height="6" fill="#000" opacity=".08"/>
+      <!-- framed picture (right wall) -->
+      <g class="wall-art">
+        <rect x="1440" y="90" width="104" height="140" rx="3" fill="#2e1f16"/>
+        <rect x="1450" y="100" width="84" height="120" fill="#efe6d6"/>
+        <rect x="1462" y="112" width="60" height="86" fill="#9cc3d5"/>
+        <path d="M1462 198 V170 Q1480 150 1492 168 Q1504 140 1522 160 V198Z" fill="#c98f5a"/>
+        <rect x="1486" y="120" width="10" height="40" fill="#5f7d4a"/>
+      </g>
+      <!-- small frame (left wall) -->
+      <rect x="20" y="90" width="44" height="110" rx="3" fill="#3a2a1f"/>
+      <rect x="27" y="97" width="30" height="96" fill="#d8c3a2"/>
+
+      <!-- window frame: three panes -->
+      <g class="window-frame">
+        <rect x="308" y="28" width="984" height="444" fill="none" stroke="#6e4a30" stroke-width="24" rx="3"/>
+        <rect x="632" y="40" width="16" height="420" fill="#6e4a30"/>
+        <rect x="952" y="40" width="16" height="420" fill="#6e4a30"/>
+        <rect x="290" y="468" width="1020" height="20" rx="3" fill="#7c5335"/>
+        <rect x="290" y="486" width="1020" height="6" fill="#000" opacity=".2"/>
+      </g>
+
+      <!-- sunlight beam (sunny daytime only) -->
+      <polygon class="sunbeam" points="700,460 1240,460 1160,760 520,760" fill="url(#beamGrad)"/>
+
+      <!-- sheer curtains -->
+      <rect x="170" y="14" width="1260" height="10" rx="5" fill="#4a3322"/>
+      <path class="curtain curtain-left" fill="url(#curtainGrad)"
+            d="M180 20 H350 Q336 200 344 360 Q352 480 330 600 H176 Q196 470 186 340 Q176 180 180 20Z"/>
+      <path class="curtain curtain-right" fill="url(#curtainGrad)"
+            d="M1250 20 H1420 Q1424 180 1414 340 Q1404 470 1424 600 H1270 Q1248 480 1256 360 Q1264 200 1250 20Z"/>
+
+      <!-- floor + rug -->
+      <rect x="0" y="720" width="1600" height="180" fill="url(#floorGrad)"/>
+      <g opacity=".25" stroke="#000" stroke-width="2">
+        <line x1="0" y1="770" x2="1600" y2="770"/><line x1="0" y1="830" x2="1600" y2="830"/>
+      </g>
+      <ellipse cx="820" cy="830" rx="600" ry="64" fill="#b89572"/>
+      <ellipse cx="820" cy="830" rx="560" ry="52" fill="none" stroke="#e9d3b0" stroke-width="3" stroke-dasharray="4 8" opacity=".7"/>
+
+      <!-- plant (left) -->
+      <g class="plant">
+        <g class="leaves">
+          <path d="M150 600 Q60 520 40 400 Q120 450 156 580Z" fill="#3f7a3a"/>
+          <path d="M152 600 Q110 470 150 330 Q190 470 162 600Z" fill="#4f9448"/>
+          <path d="M158 600 Q220 480 300 420 Q270 530 168 610Z" fill="#3a6f35"/>
+          <path d="M150 600 Q80 580 30 560 Q100 530 158 590Z" fill="#5aa552"/>
+          <path d="M160 600 Q230 570 290 580 Q240 610 166 612Z" fill="#4f9448"/>
+          <path d="M156 600 Q180 440 250 350 Q240 480 168 604Z" fill="#62b05a"/>
+          <path d="M150 600 Q90 450 70 360 Q140 420 158 596Z" fill="#468a40"/>
+        </g>
+        <path d="M100 600 H215 L200 700 H116Z" fill="#b97a52"/>
+        <rect x="94" y="592" width="128" height="16" rx="4" fill="#a3653f"/>
+      </g>
+
+      <!-- lamp (right) -->
+      <circle class="lamp-glow" cx="1440" cy="380" r="320" fill="url(#lampGlow)"/>
+      <g class="side-table">
+        <rect x="1360" y="600" width="160" height="16" rx="3" fill="url(#woodGrad)"/>
+        <rect x="1372" y="616" width="12" height="130" fill="#5d3a22"/>
+        <rect x="1496" y="616" width="12" height="130" fill="#5d3a22"/>
+        <rect x="1372" y="690" width="136" height="8" fill="#5d3a22"/>
+      </g>
+      <g class="lamp">
+        <ellipse cx="1440" cy="598" rx="36" ry="8" fill="#8a6a3a"/>
+        <path d="M1420 596 Q1416 540 1440 506 Q1464 540 1460 596Z" fill="#b8903f"/>
+        <rect x="1436" y="430" width="8" height="80" fill="#a07a3a"/>
+        <path class="lamp-shade" d="M1360 432 L1520 432 L1490 322 L1390 322Z" fill="#f2dcb0"/>
+        <path d="M1390 322 L1374 432 M1415 322 L1405 432 M1440 322 L1440 432 M1465 322 L1475 432 M1490 322 L1506 432" stroke="#c9a877" stroke-width="2" opacity=".6"/>
+        <path d="M1360 432 L1520 432 L1490 322 L1390 322Z" fill="#fff3d6" opacity=".35" class="lamp-inner"/>
+      </g>
+
+      <!-- sofa back -->
+      <path d="M330 470 Q330 426 374 426 H1226 Q1270 426 1270 470 V640 H330Z" fill="url(#sofaGrad)"/>
+      <rect x="352" y="446" width="284" height="170" rx="26" fill="#9a8672" opacity=".55"/>
+      <rect x="658" y="446" width="284" height="170" rx="26" fill="#9a8672" opacity=".55"/>
+      <rect x="964" y="446" width="284" height="170" rx="26" fill="#9a8672" opacity=".55"/>
+      <!-- throw pillow -->
+      <path d="M1150 500 Q1160 470 1200 474 L1262 480 Q1290 490 1282 530 L1272 590 Q1260 610 1230 604 L1170 592 Q1142 584 1146 556Z" fill="#d06a2e"/>
+      <path d="M1160 520 Q1210 520 1270 540" stroke="#a84f1d" stroke-width="3" fill="none" opacity=".6"/>
+
+      <!-- the three friends are injected here by js/people.js -->
+      <g id="people"></g>
+
+      <!-- sofa seat + arms (in front of bodies) -->
+      <rect x="320" y="628" width="960" height="70" rx="20" fill="#7a6655"/>
+      <rect x="320" y="628" width="960" height="14" rx="7" fill="#fff" opacity=".06"/>
+      <path d="M280 530 Q280 490 320 490 Q360 490 360 530 V720 H280Z" fill="#6f5c4c"/>
+      <path d="M1240 530 Q1240 490 1280 490 Q1320 490 1320 530 V720 H1240Z" fill="#6f5c4c"/>
+      <rect x="300" y="718" width="14" height="22" fill="#2b1b10"/><rect x="1286" y="718" width="14" height="22" fill="#2b1b10"/>
+      <!-- laps + legs sit in front of the seat -->
+      <g id="legs"></g>
+
+      <!-- coffee table -->
+      <g class="coffee-table">
+        <rect x="930" y="758" width="400" height="18" rx="6" fill="url(#woodGrad)"/>
+        <rect x="944" y="776" width="372" height="12" fill="#5d3a22"/>
+        <rect x="954" y="786" width="14" height="80" fill="#5d3a22"/>
+        <rect x="1292" y="786" width="14" height="80" fill="#5d3a22"/>
+        <!-- notebook + tablet -->
+        <rect x="1150" y="744" width="120" height="16" rx="3" fill="#2b2b30" transform="rotate(-4 1210 752)"/>
+        <rect x="1156" y="742" width="108" height="10" rx="2" fill="#e9eef3" transform="rotate(-4 1210 752)"/>
+        <rect x="1010" y="748" width="90" height="12" rx="2" fill="#f4efe6" transform="rotate(3 1055 754)"/>
+        <!-- white mug -->
+        <g class="mug" transform="translate(1080 716)">
+          <rect x="0" y="0" width="40" height="42" rx="6" fill="#f1efea"/>
+          <path d="M40 10 Q54 10 54 20 Q54 30 40 30" fill="none" stroke="#f1efea" stroke-width="6"/>
+          <ellipse cx="20" cy="4" rx="18" ry="5" fill="#5a3825"/>
+        </g>
+        <g class="steam">
+          <path d="M1092 708 q-8 -14 0 -26 q8 -12 0 -26" /><path d="M1108 706 q8 -14 0 -26 q-8 -12 0 -26" />
+        </g>
+      </g>
+    </svg>
+
+    <!-- 3. lighting layers -->
+    <div id="ambient" aria-hidden="true"></div>
+    <div id="lamplight" aria-hidden="true"></div>
+    <div id="flash" aria-hidden="true"></div>
+
+    <!-- 4. HUD (moved below the scene on narrow screens) -->
+    <div id="hud">
+      <header class="pill" id="titlePill">
+        <span class="dot"></span>
+        <div>
+          <div class="title">Cozy AQI</div>
+          <div class="subtitle" id="sceneTitle">Sunny Morning · Carbondale, IL</div>
+        </div>
+      </header>
+
+      <div class="pill" id="scenePill">
+        <div class="weather-chips" role="group" aria-label="Weather scene">
+          <button data-weather="auto" class="chip active">Auto</button>
+          <button data-weather="sunny" class="chip">Sunny</button>
+          <button data-weather="rain" class="chip">Rain</button>
+          <button data-weather="snow" class="chip">Snow</button>
+          <button data-weather="fog" class="chip">Fog</button>
+          <button data-weather="storm" class="chip">Storm</button>
+        </div>
+        <div class="status" id="status"><span class="led"></span><span id="statusText">connecting…</span></div>
+      </div>
+
+      <section id="cards" aria-label="City air quality"></section>
+
+      <section class="panel glass" id="timelinePanel">
+        <div class="panel-title">
+          <span><b>AQI Trend</b> <span id="timelineTitle">- Last 24 Hours / Next 6 Hours</span></span>
+          <span class="legend"><i class="solid"></i>measured <i class="dashed"></i>forecast <i class="band"></i>range</span>
+        </div>
+        <canvas id="timeline" width="1480" height="300"></canvas>
+      </section>
+
+      <section class="panel glass" id="avgPanel">
+        <div class="panel-title"><b>Average AQI Levels</b><span id="avgSummary"></span></div>
+        <canvas id="avgChart" width="940" height="140"></canvas>
+      </section>
+
+      <div id="controls" role="group" aria-label="Animation controls">
+        <button id="btnReset" class="btn reset" title="Reset (R)">
+          <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>Reset</button>
+        <button id="btnPause" class="btn pause" aria-pressed="false" title="Pause (Space)">
+          <svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>Pause</button>
+        <button id="btnRun" class="btn run" aria-pressed="true" title="Run (Space)">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Run</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mobileHud"></div>
+
+<dialog id="login">
+  <form method="dialog" id="loginForm">
+    <h2>Sign in</h2>
+    <p>The gateway requires a token (JWT).</p>
+    <label>Username <input name="username" autocomplete="username" required value="demo"></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="error" id="loginError"></p>
+    <button type="submit">Sign in</button>
+  </form>
+</dialog>
+
+<script src="js/mock.js"></script>
+<script src="js/people.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
